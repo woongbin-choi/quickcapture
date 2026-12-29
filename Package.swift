@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "CapturePie",
+    name: "QuickCapture",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "CapturePie",
-            path: "Sources/CapturePie",
+            name: "QuickCapture",
+            path: "Sources/QuickCapture",
             linkerSettings: [
                 .linkedFramework("Carbon"),
                 .linkedFramework("ScreenCaptureKit"),

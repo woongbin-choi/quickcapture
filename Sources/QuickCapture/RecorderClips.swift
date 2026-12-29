@@ -1,13 +1,13 @@
 import AppKit
 import AVFoundation
 
-/// 저장 폴더에 있는 CapturePie 녹화 파일
+/// 저장 폴더에 있는 QuickCapture 녹화 파일
 enum RecordedClips {
     static let limit = 30
-    /// 우리가 붙인 파일 이름의 앞부분. 0.4.20 까지는 앱 이름이 LassoCap 이었다.
-    static let prefixes = ["CapturePie ", "LassoCap "]
+    /// 우리가 붙인 파일 이름의 앞부분. 앱 이름이 0.4.20 까지는 LassoCap, 0.4.22 까지는 CapturePie 였다.
+    static let prefixes = [AppInfo.filePrefix, "CapturePie ", "LassoCap "]
 
-    /// 최근 것부터. 다른 파일은 건드리지 않게 우리가 붙인 이름(CapturePie ….mp4, 예전 LassoCap ….mp4)만 고른다.
+    /// 최근 것부터. 다른 파일은 건드리지 않게 우리가 붙인 이름(QuickCapture ….mp4, 예전 CapturePie·LassoCap ….mp4)만 고른다.
     static func list(in folder: URL) throws -> [URL] {
         try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey],
                                                     options: [.skipsHiddenFiles])

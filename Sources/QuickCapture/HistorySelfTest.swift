@@ -35,7 +35,7 @@ enum HistorySelfTest {
             oc.attachForTesting(v)
             return (v, w, oc)
         }
-        let pb = NSPasteboard(name: NSPasteboard.Name("CapturePieHistoryTest"))
+        let pb = NSPasteboard(name: NSPasteboard.Name("QuickCaptureHistoryTest"))
         defer { pb.releaseGlobally() }
 
         // 1) 원으로 캡처 → 기록·영역 저장

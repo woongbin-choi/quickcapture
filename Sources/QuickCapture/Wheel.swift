@@ -56,7 +56,7 @@ struct WheelFace: View {
             }
             VStack(spacing: 4) {
                 Image(nsImage: Logo.image(size: 28)).foregroundStyle(Theme.accent)
-                Text("CapturePie").font(.system(size: 15, weight: .semibold))
+                Text(AppInfo.name).font(.system(size: 15, weight: .semibold))
                 Text("ESC 취소").font(.system(size: 11)).foregroundStyle(Theme.dim)
             }
             .frame(width: WheelGeometry.inner * 2 - 8, height: WheelGeometry.inner * 2 - 8)

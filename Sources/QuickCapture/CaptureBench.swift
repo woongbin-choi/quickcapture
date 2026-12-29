@@ -1,7 +1,7 @@
 import AppKit
 import ScreenCaptureKit
 
-/// `open CapturePie.app --args --bench-capture <파일>` : 단축키→오버레이 구간별 시간을 재서 파일로 남기고 종료한다.
+/// `open QuickCapture.app --args --bench-capture <파일>` : 단축키→오버레이 구간별 시간을 재서 파일로 남기고 종료한다.
 /// 화면 기록 권한은 앱 번들에 걸려 있으므로 번들로 실행해야 한다.
 enum CaptureBench {
     @MainActor
@@ -64,8 +64,8 @@ enum CaptureBench {
             }
             let b1 = mean(shots.first?.image), b2 = mean(shots2.first?.image)
             lines.append("   새 방식: 막 보임 \(ms(n0, n1)) · 화면 채움 \(ms(n0, n2)) [\(ScreenGrabber.lastExcludeMode)] · 밝기 기존 \(String(format: "%.0f", b1)) / 새 \(String(format: "%.0f", b2))")
-            // CAPTUREPIE_BENCH_IDLE=초 : 실제 사용처럼 한동안 쉬었다가 여는 경우를 잰다
-            let idle = Double(ProcessInfo.processInfo.environment["CAPTUREPIE_BENCH_IDLE"] ?? "") ?? 0.3
+            // QUICKCAPTURE_BENCH_IDLE=초 : 실제 사용처럼 한동안 쉬었다가 여는 경우를 잰다
+            let idle = Double(ProcessInfo.processInfo.environment["QUICKCAPTURE_BENCH_IDLE"] ?? "") ?? 0.3
             try? await Task.sleep(nanoseconds: UInt64(idle * 1_000_000_000))
         }
         try? lines.joined(separator: "\n").write(toFile: out, atomically: true, encoding: .utf8)

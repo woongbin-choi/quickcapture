@@ -24,7 +24,7 @@ enum UpdateError: LocalizedError {
         switch self {
         case .network(let m): return "GitHub 에 연결하지 못했습니다. (\(m))"
         case .badResponse: return "릴리스 정보를 읽지 못했습니다."
-        case .noDMG: return "릴리스에 CapturePie.dmg 가 없습니다."
+        case .noDMG: return "릴리스에 QuickCapture.dmg 가 없습니다."
         case .checksum: return "내려받은 파일이 손상됐습니다(해시 불일치). 다시 시도해 주세요."
         case .badBundle(let m): return "내려받은 앱이 올바르지 않습니다: \(m)"
         case .notWritable(let p): return "\(p) 에 쓸 권한이 없습니다. 관리자 계정으로 하거나 DMG 로 직접 설치해 주세요."
@@ -39,13 +39,13 @@ enum UpdateError: LocalizedError {
 @MainActor
 final class Updater {
     static let shared = Updater()
-    static let changed = Notification.Name("CapturePieUpdaterChanged")
-    nonisolated static let latestAPI = URL(string: "https://api.github.com/repos/woongbin-choi/capturepie/releases/latest")!
-    nonisolated static let releasesPage = URL(string: "https://github.com/woongbin-choi/capturepie/releases")!
-    /// 앱 이름은 CapturePie 로 바뀌었지만 번들 ID 는 그대로 둔다. 바꾸면 화면 기록 권한과 설정이 끊긴다.
+    static let changed = Notification.Name("QuickCaptureUpdaterChanged")
+    nonisolated static let latestAPI = URL(string: "https://api.github.com/repos/woongbin-choi/quickcapture/releases/latest")!
+    nonisolated static let releasesPage = URL(string: "https://github.com/woongbin-choi/quickcapture/releases")!
+    /// 앱 이름은 QuickCapture 로 바뀌었지만 번들 ID 는 그대로 둔다. 바꾸면 화면 기록 권한과 설정이 끊긴다.
     nonisolated static let bundleID = "com.lassocap.app"
-    /// 릴리스 파일과 그 안의 앱 이름. 앞의 것을 먼저 찾고, 없으면 예전 이름(0.4.20 까지)을 쓴다.
-    nonisolated static let appNames = ["CapturePie", "LassoCap"]
+    /// 릴리스 파일과 그 안의 앱 이름. 앞의 것을 먼저 찾고, 없으면 예전 이름(0.4.22 까지 CapturePie, 0.4.20 까지 LassoCap)을 쓴다.
+    nonisolated static let appNames = ["QuickCapture", "CapturePie", "LassoCap"]
 
     enum State: Equatable {
         case idle
@@ -168,7 +168,7 @@ final class Updater {
     nonisolated static func fetchLatest() async throws -> ReleaseInfo {
         var req = URLRequest(url: latestAPI, timeoutInterval: 15)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        req.setValue("CapturePie-Updater", forHTTPHeaderField: "User-Agent")
+        req.setValue("QuickCapture-Updater", forHTTPHeaderField: "User-Agent")
         do {
             let (data, resp) = try await URLSession.shared.data(for: req)
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.badResponse }
@@ -184,9 +184,9 @@ final class Updater {
         do {
             let (tmp, resp) = try await URLSession.shared.download(from: url)
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.badResponse }
-            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("capturepie-update-\(UUID().uuidString)")
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("quickcapture-update-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let dest = dir.appendingPathComponent("CapturePie.dmg")
+            let dest = dir.appendingPathComponent("QuickCapture.dmg")
             try FileManager.default.moveItem(at: tmp, to: dest)
             return dest
         } catch let e as UpdateError {
@@ -220,7 +220,7 @@ final class Updater {
         let apps = appNames.map { mount.appendingPathComponent("\($0).app") }
         let app = apps.first { FileManager.default.fileExists(atPath: $0.path) } ?? apps[0]
         guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")) else {
-            throw UpdateError.badBundle("CapturePie.app 을 찾지 못함")
+            throw UpdateError.badBundle("QuickCapture.app 을 찾지 못함")
         }
         guard info["CFBundleIdentifier"] as? String == bundleID else { throw UpdateError.badBundle("번들 ID 가 다름") }
         guard info["CFBundleShortVersionString"] as? String == expectVersion else {
@@ -231,7 +231,7 @@ final class Updater {
         } catch {
             throw UpdateError.badBundle("서명 확인 실패")
         }
-        let staged = target.deletingLastPathComponent().appendingPathComponent(".CapturePie-update-\(UUID().uuidString).app")
+        let staged = target.deletingLastPathComponent().appendingPathComponent(".QuickCapture-update-\(UUID().uuidString).app")
         try run("/usr/bin/ditto", [app.path, staged.path])
         return staged
     }
@@ -240,7 +240,7 @@ final class Updater {
     /// 앱이 종료된 뒤에도 돌아야 하므로 별도 셸 프로세스로 띄운다. 띄운 프로세스를 돌려준다.
     @discardableResult
     nonisolated static func swapAfterExit(pid: Int32, staged: URL, target: URL, relaunch: Bool) throws -> Process {
-        let backup = target.deletingLastPathComponent().appendingPathComponent(".CapturePie-old-\(UUID().uuidString).app")
+        let backup = target.deletingLastPathComponent().appendingPathComponent(".QuickCapture-old-\(UUID().uuidString).app")
         let script = """
         while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
         mv "$3" "$4" || { rm -rf "$2"; exit 1; }
@@ -250,7 +250,7 @@ final class Updater {
         """
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", script, "capturepie-swap", String(pid), staged.path, target.path, backup.path, relaunch ? "1" : "0"]
+        p.arguments = ["-c", script, "quickcapture-swap", String(pid), staged.path, target.path, backup.path, relaunch ? "1" : "0"]
         try p.run()
         return p
     }

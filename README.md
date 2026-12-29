@@ -1,26 +1,26 @@
-<h1 align="center">CapturePie</h1>
+<h1 align="center">퀵캡처 (QuickCapture)</h1>
 
 <p align="center">
   <b>단축키 한 번 → 원하는 모양으로 자르고 → 강조하고 → 바로 클립보드</b><br>
-  <sub>macOS 메뉴바 캡처 앱 · 캡처파이(캡쳐파이) · 예전 이름 LassoCap</sub>
+  <sub>macOS 메뉴바 캡처 앱 · 퀵캡처(퀵캡쳐) · 예전 이름 CapturePie, LassoCap</sub>
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="760" alt="CapturePie 사용 장면: 영역을 잡고 강조한 뒤 Enter로 복사">
+  <img src="assets/demo.gif" width="760" alt="QuickCapture 사용 장면: 영역을 잡고 강조한 뒤 Enter로 복사">
 </p>
 
 ## 설치
 
 <p align="center">
-  <a href="https://github.com/woongbin-choi/capturepie/releases/latest/download/CapturePie.dmg"><img src="assets/download-button.png" width="280" alt="macOS용 다운로드"></a><br>
+  <a href="https://github.com/woongbin-choi/quickcapture/releases/latest/download/QuickCapture.dmg"><img src="assets/download-button.png" width="280" alt="macOS용 다운로드"></a><br>
   <sub>macOS 14 이상 · Apple Silicon·인텔</sub>
 </p>
 
-1. 위 버튼으로 CapturePie.dmg 를 받습니다.
-2. DMG를 열고 CapturePie를 Applications 폴더로 끌어다 놓습니다.
+1. 위 버튼으로 QuickCapture.dmg 를 받습니다.
+2. DMG를 열고 퀵캡처(QuickCapture)를 Applications 폴더로 끌어다 놓습니다.
 3. 처음 실행할 때 **화면 기록 권한**을 허용하고 앱을 한 번 다시 실행합니다.
 
-메뉴바에 가위로 자르는 파이 아이콘이 보이면 끝입니다. 새 버전은 메뉴에서 버튼 하나로 업데이트됩니다.
+메뉴바에 물결이 지나가는 카메라 아이콘이 보이면 끝입니다. 새 버전은 메뉴에서 버튼 하나로 업데이트됩니다.
 
 ## 지원 기능
 

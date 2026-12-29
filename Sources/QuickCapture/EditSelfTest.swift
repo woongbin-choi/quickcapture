@@ -44,7 +44,7 @@ enum EditSelfTest {
         let v: OverlayView, win: NSWindow, oc: OverlayController, pb: NSPasteboard, history = CaptureHistory()
         var closed = false
         init(_ screen: CGImage, _ size: CGSize, _ scale: CGFloat, _ shape: ShapeKind = .rectangle) {
-            pb = NSPasteboard(name: NSPasteboard.Name("CapturePieEditTest-\(UUID().uuidString)"))
+            pb = NSPasteboard(name: NSPasteboard.Name("QuickCaptureEditTest-\(UUID().uuidString)"))
             pb.clearContents()
             win = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: true)
             v = OverlayView(frame: NSRect(origin: .zero, size: size), image: screen, scale: scale, shape: shape)
@@ -208,7 +208,7 @@ enum EditSelfTest {
         r = rig(); r.pb.setString("그대로", forType: .string)
         let file = save(r, to: dir) { r.press(.done) }
         let rep = file.flatMap { try? Data(contentsOf: $0) }.flatMap { NSBitmapImageRep(data: $0) }
-        check("완료: PNG 로 저장하고 닫힘 (\(file?.lastPathComponent ?? "-"))", r.closed && file?.lastPathComponent.hasPrefix("CapturePie ") == true && file?.pathExtension == "png"
+        check("완료: PNG 로 저장하고 닫힘 (\(file?.lastPathComponent ?? "-"))", r.closed && file?.lastPathComponent.hasPrefix("QuickCapture ") == true && file?.pathExtension == "png"
               && rep?.cgImage.map(Bitmap.init) == plain && rep.map { abs($0.size.width - rect.width) < 0.5 } ?? false)
         check("완료: 클립보드는 그대로, 최근 캡처에는 남음", r.pb.string(forType: .string) == "그대로" && r.history.items.count == 1)
         r = rig(); r.key(kVK_ANSI_K); r.drag(CGPoint(x: rect.minX, y: 250), CGPoint(x: rect.minX + 100, y: 250))

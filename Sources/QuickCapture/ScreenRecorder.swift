@@ -48,7 +48,7 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     static let maxDuration: TimeInterval = 120
 
     /// 영상 쓰기는 이 큐에서만 만진다(스트림 콜백도 이 큐로 온다)
-    private let queue = DispatchQueue(label: "capturepie.record")
+    private let queue = DispatchQueue(label: "quickcapture.record")
     private var writer: AVAssetWriter?
     private var input: AVAssetWriterInput?
     private var sessionStarted = false
@@ -72,7 +72,7 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        return folder.appendingPathComponent("CapturePie \(f.string(from: date)).\(ext)")
+        return folder.appendingPathComponent("\(AppInfo.filePrefix)\(f.string(from: date)).\(ext)")
     }
 
     /// rect: 그 화면 안의 영역(point, 좌하단 원점). screenSize·scale 은 그 화면 것.
