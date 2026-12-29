@@ -40,6 +40,7 @@ enum UpdateSelfTest {
         let readOnly = (try? Updater.checkInstallable(URL(fileURLWithPath: "/System/Applications/QuickCapture.app"))) == nil
         let ok = (try? Updater.checkInstallable(URL(fileURLWithPath: NSTemporaryDirectory() + "QuickCapture.app"))) != nil
         check("DMG 안·쓰기 불가 폴더면 설치 거부, 쓸 수 있는 폴더는 허용", inDMG && readOnly && ok)
+        check("업데이트 내역 맨 위가 지금 버전", Changelog.items.first?.version == Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         let now = Date()
         let hourAgo = now.addingTimeInterval(-3600), dayAgo = now.addingTimeInterval(-24 * 3600)
         check("자동 확인 시점: 켤 때는 1시간 전에 확인했어도 다시 확인(재실행 뒤 표시 유지)",

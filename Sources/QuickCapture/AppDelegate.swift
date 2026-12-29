@@ -67,13 +67,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         if let r = Updater.shared.available {
-            let up = NSMenuItem(title: "새 버전 \(r.version) 업데이트…", action: #selector(openUpdate), keyEquivalent: "")
+            let up = NSMenuItem(title: "새 버전 \(r.version) 업데이트…", action: #selector(openAbout), keyEquivalent: "")
             up.target = self
             up.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)
             menu.addItem(up)
         }
         // 지금 버전을 함께 보여 줘 업데이트가 됐는지 바로 알 수 있다
-        let notes = NSMenuItem(title: "업데이트 내역 (\(Updater.shared.currentVersion))…", action: #selector(openReleaseNotes), keyEquivalent: "")
+        let notes = NSMenuItem(title: "업데이트 내역 (\(Updater.shared.currentVersion))…", action: #selector(openAbout), keyEquivalent: "")
         notes.target = self
         notes.image = NSImage(systemSymbolName: "list.bullet.rectangle", accessibilityDescription: nil)
         menu.addItem(notes)
@@ -100,8 +100,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "\(AppInfo.name) 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
-
-    @objc private func openReleaseNotes() { NSWorkspace.shared.open(Updater.releasesPage) }
 
     /// 메뉴가 열린 채 단축키를 눌렀을 때의 캡처. 오버레이를 띄우는 모양은 찍을 때 우리 창(메뉴 포함)을 빼므로 바로 시작하고,
     /// 오버레이 없이 바로 찍는 전체 화면만 메뉴가 사라진 뒤 찍히도록 살짝 늦춘다.
@@ -306,7 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @MainActor @objc func openSettings() { showSettings() }
 
-    @MainActor @objc private func openUpdate() { showSettings(.about) }
+    @MainActor @objc func openAbout() { showSettings(.about) }
 
     @MainActor private func showSettings(_ tab: SettingsTab? = nil) {
         if settingsWC == nil {

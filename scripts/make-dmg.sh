@@ -18,6 +18,11 @@ if [ -z "$IDENTITY" ]; then
   exit 1
 fi
 
+if ! grep -qF "(\"$(cat VERSION)\"," Sources/QuickCapture/Changelog.swift; then
+  echo "Changelog.swift 에 $(cat VERSION) 업데이트 내역이 없습니다." >&2
+  exit 1
+fi
+
 SIGN_IDENTITY="$IDENTITY" HARDENED=1 scripts/make-app.sh
 
 WORK=$(mktemp -d)
@@ -28,22 +33,29 @@ ditto -c -k --keepParent dist/QuickCapture.app "$WORK/QuickCapture.zip"
 xcrun notarytool submit "$WORK/QuickCapture.zip" --keychain-profile "$PROFILE" --wait
 xcrun stapler staple dist/QuickCapture.app
 
-# 2) DMG 만들기 → 서명 → 공증 → 붙이기 (이름만 다른 같은 앱)
+# 2) DMG 만들기 → 서명 (이름만 다른 같은 앱)
+# 둘을 한꺼번에 만들었을 때 디스크로 연결된 채 잠겨 공증 전송이 멈춘 적이 있어, 하나씩 만들고 읽히는지 확인한다.
 make_dmg() {
   local name=$1 dmg="dist/$1.dmg"
   mkdir "$WORK/$name"
   ditto dist/QuickCapture.app "$WORK/$name/$name.app"
   ln -s /Applications "$WORK/$name/Applications"
-  rm -f "$dmg"
   hdiutil create -volname "$name" -srcfolder "$WORK/$name" -ov -format UDZO "$dmg" >/dev/null
   codesign --force --sign "$IDENTITY" --timestamp "$dmg"
+  hdiutil verify -quiet "$dmg" || { echo "$dmg 를 읽을 수 없습니다. 디스크로 연결돼 있으면 꺼낸 뒤 다시 하세요." >&2; return 1; }
+}
+make_dmg QuickCapture
+make_dmg LassoCap
+
+# 3) 공증 → 붙이기. 기다리는 시간이 길어 둘을 같이 돌린다. 하나라도 실패하면 멈춘다.
+notarize_dmg() {
+  local dmg="dist/$1.dmg"
   xcrun notarytool submit "$dmg" --keychain-profile "$PROFILE" --wait
   xcrun stapler staple "$dmg"
   spctl -a -t open --context context:primary-signature -v "$dmg"
 }
-# 공증을 기다리는 시간이 길어 둘을 같이 돌린다. 하나라도 실패하면 멈춘다.
-make_dmg QuickCapture & A=$!
-make_dmg LassoCap & B=$!
+notarize_dmg QuickCapture & A=$!
+notarize_dmg LassoCap & B=$!
 wait $A
 wait $B
 

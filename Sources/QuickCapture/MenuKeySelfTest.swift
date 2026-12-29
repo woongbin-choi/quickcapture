@@ -71,6 +71,7 @@ enum MenuKeySelfTest {
         let names = rows.map { String($0.title.prefix { $0 != "(" && $0 != "…" }).trimmingCharacters(in: .whitespaces) }
         check("트레이 구성 \(names)", names == ["업데이트 내역", "최근 캡처", "단축키 일시정지", "설정", "\(AppInfo.name) 종료"]
               && rows.dropLast().allSatisfy { $0.image != nil })
+        check("업데이트 내역은 설정의 정보 탭을 엶", rows.first?.action == #selector(AppDelegate.openAbout) && rows.first?.target === app)
         if let combo = Settings.shared.hotkeys[.rectangle], !Settings.shared.hotkeysPaused {
             let ev = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: combo.modifiers == UInt32(cmdKey) ? .command : .option,
                                       timestamp: 0, windowNumber: 0, context: nil, characters: "2", charactersIgnoringModifiers: "2",

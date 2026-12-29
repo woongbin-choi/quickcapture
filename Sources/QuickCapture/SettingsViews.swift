@@ -1182,6 +1182,27 @@ private struct AboutTab: View {
             .padding(18)
             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
 
+            VStack(alignment: .leading, spacing: 10) {
+                Text("업데이트 내역").font(.system(size: 14, weight: .semibold))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 9) {
+                        ForEach(Changelog.items, id: \.version) { c in
+                            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                                Text(c.version).fontWeight(.semibold)
+                                    .foregroundStyle(c.version == Updater.shared.currentVersion ? Theme.accent : .white).frame(width: 58, alignment: .leading)
+                                Text(c.text)
+                                Spacer(minLength: 12)
+                                Text(c.date).foregroundStyle(Theme.dim)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+                .frame(maxHeight: CGFloat(Changelog.items.count) * 26)
+            }
+            .padding(18)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
+
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("메뉴바에 아이콘이 안 보일 때").font(.system(size: 14, weight: .semibold))

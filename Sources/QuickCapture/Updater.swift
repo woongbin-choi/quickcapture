@@ -41,7 +41,6 @@ final class Updater {
     static let shared = Updater()
     static let changed = Notification.Name("QuickCaptureUpdaterChanged")
     nonisolated static let latestAPI = URL(string: "https://api.github.com/repos/woongbin-choi/quickcapture/releases/latest")!
-    nonisolated static let releasesPage = URL(string: "https://github.com/woongbin-choi/quickcapture/releases")!
     /// 앱 이름은 QuickCapture 로 바뀌었지만 번들 ID 는 그대로 둔다. 바꾸면 화면 기록 권한과 설정이 끊긴다.
     nonisolated static let bundleID = "com.lassocap.app"
     /// 릴리스 파일과 그 안의 앱 이름. 앞의 것을 먼저 찾고, 없으면 예전 이름(0.4.22 까지 CapturePie, 0.4.20 까지 LassoCap)을 쓴다.
