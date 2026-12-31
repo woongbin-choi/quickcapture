@@ -84,6 +84,8 @@ final class ClipListView: NSView {
         let urls = (try? found.get()) ?? []
         if case .failure(let error) = found, (error as? CocoaError)?.code == .fileReadNoSuchFile {
             message.stringValue = "저장 폴더를 찾을 수 없습니다 · 설정의 저장 탭에서 확인해 주세요"
+        } else if case .failure = found, AppInfo.isStore {
+            message.stringValue = "저장 폴더를 읽을 수 없습니다 · 설정의 저장 탭에서 폴더를 다시 골라 주세요"
         } else if case .failure = found {
             message.stringValue = "\(SaveFolder.same(folder, SaveFolder.desktop) ? "바탕화면을" : SaveFolder.place(folder) + "를") 읽을 수 없습니다 · 시스템 설정 › 개인정보 보호 및 보안 › 파일 및 폴더에서 허용"
         } else {

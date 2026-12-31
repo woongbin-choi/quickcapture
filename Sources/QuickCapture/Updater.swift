@@ -1,3 +1,33 @@
+#if APPSTORE
+import Foundation
+
+/// 앱 스토어판은 App Store 가 업데이트한다. 화면 코드가 그대로 쓰도록 지금 버전만 알려 주는 빈 껍데기를 둔다.
+struct ReleaseInfo: Equatable {
+    var version: String
+    var notes: String
+}
+
+@MainActor
+final class Updater {
+    static let shared = Updater()
+    static let changed = Notification.Name("QuickCaptureUpdaterChanged")
+
+    enum State: Equatable {
+        case idle, checking, upToDate
+        case available(ReleaseInfo)
+        case installing(String)
+        case failed(String)
+    }
+
+    let state = State.idle
+    let available: ReleaseInfo? = nil
+    var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
+
+    func startAutomaticChecks() {}
+    func check(userInitiated: Bool) async {}
+    func install(_ r: ReleaseInfo) async {}
+}
+#else
 import AppKit
 import CryptoKit
 
@@ -271,3 +301,4 @@ final class Updater {
         return text
     }
 }
+#endif

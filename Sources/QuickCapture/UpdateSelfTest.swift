@@ -1,3 +1,4 @@
+#if !APPSTORE
 import AppKit
 
 /// 업데이트 기능 테스트.
@@ -91,3 +92,4 @@ enum UpdateSelfTest {
         }
     }
 }
+#endif

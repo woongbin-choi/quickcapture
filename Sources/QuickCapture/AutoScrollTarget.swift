@@ -15,6 +15,16 @@ struct ScrollTarget: Equatable {
     }
 }
 
+#if APPSTORE
+/// 다른 앱을 굴리는 권한은 앱 스토어 심사에 걸릴 수 있어 스토어판에는 자동 스크롤이 없다. 직접 굴리는 스크롤 캡처만 쓴다.
+@MainActor
+enum ScrollPermission {
+    enum Level { case none, app, all }
+    static let any = false
+    static let paneName = ""
+    static func level(for target: ScrollTarget?) -> Level { .none }
+}
+#else
 @MainActor
 enum ScrollPermission {
     enum Level { case none, app, all }
@@ -149,3 +159,4 @@ final class ScrollBarDriver {
         return (v as? NSNumber).map { CGFloat($0.doubleValue) }
     }
 }
+#endif

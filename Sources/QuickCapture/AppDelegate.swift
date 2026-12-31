@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var stoppingRecord = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if !APPSTORE
         if let i = CommandLine.arguments.firstIndex(of: "--bench-capture"), i + 1 < CommandLine.arguments.count {
             let out = CommandLine.arguments[i + 1]
             Task { @MainActor in await CaptureBench.run(out: out) }
@@ -24,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Task { @MainActor in await ExcludeProbe.run(out: out) }
             return
         }
+        #endif
+        SaveFolder.restoreAccess()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = Logo.image(size: 18)
         let menu = NSMenu()
@@ -73,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(up)
         }
         // 지금 버전을 함께 보여 줘 업데이트가 됐는지 바로 알 수 있다
-        let notes = NSMenuItem(title: "업데이트 내역 (\(Updater.shared.currentVersion))…", action: #selector(openAbout), keyEquivalent: "")
+        let notes = NSMenuItem(title: "\(AppInfo.isStore ? "\(AppInfo.name) 정보" : "업데이트 내역") (\(Updater.shared.currentVersion))…", action: #selector(openAbout), keyEquivalent: "")
         notes.target = self
         notes.image = NSImage(systemSymbolName: "list.bullet.rectangle", accessibilityDescription: nil)
         menu.addItem(notes)
@@ -484,11 +487,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.showPermissionAlert(error)
             }
         }
+        #if !APPSTORE
         s.onNeedsPermission = { [weak self] in self?.askAutoScroll($0) }
+        #endif
         scroller = s
         s.show()
     }
 
+    #if !APPSTORE
     /// 자동 스크롤 권한 안내. macOS 27.3 부터는 시스템 창이 뜨지 않아 누를 단추를 순서대로 알려 준다.
     @MainActor
     private func askAutoScroll(_ target: ScrollTarget?) {
@@ -522,6 +528,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                            symbol: "checkmark.circle")
         }
     }
+    #endif
 
     // MARK: 화면 녹화
 

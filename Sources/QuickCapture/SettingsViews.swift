@@ -1122,7 +1122,7 @@ private struct SaveTab: View {
                 }
                 HStack(spacing: 8) {
                     SoftButton(model.folderChecking ? "확인하는 중…" : "폴더 고르기…", primary: true) { model.pickFolder() }.fixedSize()
-                    if !model.savesToDesktop { SoftButton("바탕화면으로 되돌리기") { model.resetFolder() }.fixedSize() }
+                    if !model.savesToStandard { SoftButton(AppInfo.isStore ? "다운로드 폴더로 되돌리기" : "바탕화면으로 되돌리기") { model.resetFolder() }.fixedSize() }
                 }
                 .disabled(model.folderChecking)
                 Divider().overlay(Theme.line)
@@ -1145,10 +1145,12 @@ private struct PermissionTab: View {
         VStack(spacing: 16) {
             row("rectangle.dashed.badge.record", "화면 기록", "캡처와 녹화에 꼭 필요합니다. 켠 뒤에도 안 되면 \(AppInfo.name)를 다시 실행하세요.",
                 status: model.screenAllowed ? "허용됨" : "꺼져 있음", ok: model.screenAllowed, pane: "Privacy_ScreenCapture")
-            row("folder", model.savesToDesktop ? "바탕화면 폴더" : SaveFolder.place(model.saveFolder), "캡처와 녹화를 저장하고 녹화 목록을 보여 주는 데 씁니다. \(model.savesToDesktop ? "" : "폴더에 따라 ")처음 쓸 때 macOS 가 물어봅니다.",
+            if !AppInfo.isStore {
+            row("folder", model.savesToStandard ? "바탕화면 폴더" : SaveFolder.place(model.saveFolder), "캡처와 녹화를 저장하고 녹화 목록을 보여 주는 데 씁니다. \(model.savesToStandard ? "" : "폴더에 따라 ")처음 쓸 때 macOS 가 물어봅니다.",
                 status: nil, ok: true, pane: "Privacy_FilesAndFolders")
             row("computermouse", ScrollPermission.paneName, "스크롤 캡처의 자동 스크롤에만 씁니다. 직접 굴릴 때는 없어도 됩니다.",
                 status: model.scrollAllowed ? "허용됨" : "꺼져 있음", ok: model.scrollAllowed, pane: "Privacy_Accessibility")
+            }
             Spacer()
         }
     }
@@ -1204,10 +1206,12 @@ private struct AboutTab: View {
                     Image(nsImage: Logo.image(size: 40)).foregroundStyle(Theme.accent).frame(width: 56)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("\(AppInfo.name) \(Updater.shared.currentVersion)").font(.system(size: 17, weight: .semibold))
-                        Text(status).foregroundStyle(Theme.dim)
+                        Text(AppInfo.isStore ? "새 버전은 App Store 가 설치합니다." : status).foregroundStyle(Theme.dim)
                     }
                     Spacer()
-                    if case .available(let r) = model.update {
+                    if AppInfo.isStore {
+                        EmptyView()
+                    } else if case .available(let r) = model.update {
                         SoftButton("\(r.version) 으로 업데이트", primary: true) { model.installUpdate() }.fixedSize()
                     } else {
                         SoftButton("업데이트 확인", primary: true) { model.checkUpdate() }.fixedSize().disabled(busy)
@@ -1220,13 +1224,15 @@ private struct AboutTab: View {
                     }
                     .frame(maxHeight: 130)
                 }
-                Divider().overlay(Theme.line)
-                ToggleRow(title: "하루 한 번 자동으로 새 버전 확인", isOn: $model.autoCheck)
+                if !AppInfo.isStore {
+                    Divider().overlay(Theme.line)
+                    ToggleRow(title: "하루 한 번 자동으로 새 버전 확인", isOn: $model.autoCheck)
+                }
             }
             .padding(18)
             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
 
-            VStack(alignment: .leading, spacing: 10) {
+            if !AppInfo.isStore { VStack(alignment: .leading, spacing: 10) {
                 Text("업데이트 내역").font(.system(size: 14, weight: .semibold))
                 ScrollView {
                     VStack(alignment: .leading, spacing: 9) {
@@ -1245,7 +1251,7 @@ private struct AboutTab: View {
                 .frame(maxHeight: CGFloat(Changelog.items.count) * 26)
             }
             .padding(18)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
+            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card)) }
 
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {

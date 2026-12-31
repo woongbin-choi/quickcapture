@@ -1,16 +1,20 @@
 import AppKit
 
 let args = CommandLine.arguments
-if args.count >= 3, args[1] == "--selftest" {
-    exit(SelfTest.run(outDir: args[2], only: Array(args.dropFirst(3))))
-}
 if args.count >= 3, args[1] == "--app-icon" {
     // make-app.sh 가 앱 아이콘을 만들 때 부른다
     do { try Logo.writeIconSet(to: URL(fileURLWithPath: args[2])); exit(0) } catch { print("아이콘을 만들지 못함: \(error)"); exit(1) }
 }
+#if !APPSTORE
 if args.count >= 3, args[1] == "--selftest-update" {
     Task { @MainActor in exit(await UpdateSelfTest.online(dir: args[2])) }
     RunLoop.main.run()
+}
+#endif
+
+#if !APPSTORE || STORETEST
+if args.count >= 3, args[1] == "--selftest" {
+    exit(SelfTest.run(outDir: args[2], only: Array(args.dropFirst(3))))
 }
 
 if args.count >= 3, args[1] == "--selftest-record" {
@@ -37,6 +41,11 @@ if args.count >= 3, args[1] == "--selftest-saveas" {
     Task { @MainActor in exit(await SaveAsSelfTest.run(dir: args[2])) }
     NSApplication.shared.run()
 }
+#endif
+
+#if STORETEST
+if args.count >= 2, args[1] == "--selftest-sandbox" { exit(StoreSelfTest.run()) }
+#endif
 
 let app = NSApplication.shared
 let delegate = AppDelegate()

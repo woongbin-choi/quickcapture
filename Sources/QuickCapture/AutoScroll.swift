@@ -49,6 +49,11 @@ final class AutoScroller {
     /// 지금 굴려도 되는 자리에 마우스가 있는지
     var canScroll: () -> Bool = { true }
     /// 아래로 굴릴 화소 수(point). 테스트에서는 바꿔 끼운다.
+    #if APPSTORE
+    var post: (Int32) -> Void = { _ in }
+
+    func aim(at target: ScrollTarget?, level: ScrollPermission.Level, point: CGPoint) -> Bool { false }
+    #else
     var post: (Int32) -> Void = { AutoScroller.wheel($0)?.post(tap: .cghidEventTap) }
 
     nonisolated static func wheel(_ d: Int32) -> CGEvent? {
@@ -69,6 +74,7 @@ final class AutoScroller {
         }
         return true
     }
+    #endif
 
     private var timer: Timer?
     private var watch = AutoScrollWatch(now: 0)

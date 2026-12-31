@@ -341,7 +341,7 @@ final class SettingsModel: ObservableObject {
 
     // MARK: 저장 폴더
 
-    var savesToDesktop: Bool { SaveFolder.same(saveFolder, SaveFolder.desktop) }
+    var savesToStandard: Bool { SaveFolder.same(saveFolder, SaveFolder.standard) }
 
     func pickFolder() {
         let p = NSOpenPanel()
@@ -360,7 +360,7 @@ final class SettingsModel: ObservableObject {
         let ok = await Task.detached { SaveFolder.canWrite(url) }.value
         folderChecking = false
         folderRefused = !ok
-        if ok { store.saveFolder = SaveFolder.same(url, SaveFolder.desktop) ? nil : url.path }
+        if ok { store.saveFolder = SaveFolder.same(url, SaveFolder.standard) ? nil : url.path }
         refreshFolder()
     }
 

@@ -56,10 +56,14 @@ enum ScrollLiveSelfTest {
         if real {
             CGWarpMouseCursorPosition(CGPoint(x: frame.midX, y: top - frame.midY))
             auto.canScroll = { frame.contains(NSEvent.mouseLocation) }
-        } else if let bar = ScrollBarDriver(pid: getpid(), point: CGPoint(x: frame.midX, y: top - frame.midY)) {
+        }
+        #if !APPSTORE
+        if !real, let bar = ScrollBarDriver(pid: getpid(), point: CGPoint(x: frame.midX, y: top - frame.midY)) {
             way = "스크롤 막대"
             auto.post = { bar.scroll(by: CGFloat($0)) }
-        } else {
+        }
+        #endif
+        if !real, way != "스크롤 막대" {
             auto.post = { d in
                 let y = min(scroll.contentView.bounds.minY + CGFloat(d), docH - size.height)
                 scroll.contentView.scroll(to: CGPoint(x: 0, y: y))

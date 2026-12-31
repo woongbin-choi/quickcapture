@@ -523,7 +523,7 @@ final class ScrollBarView: NSView {
             mainButton.isEnabled = false
             label.stringValue = ""
         }
-        autoButton.isHidden = state == .finishing
+        autoButton.isHidden = state == .finishing || AppInfo.isStore
         mainButton.needsDisplay = true
         needsLayout = true
     }
@@ -538,7 +538,7 @@ final class ScrollBarView: NSView {
         autoButton.title = auto != .off ? (wide ? "자동 멈춤" : "멈춤") : (wide ? "자동 스크롤" : "자동")
         autoButton.frame = CGRect(x: 128, y: (h - 28) / 2, width: wide ? 92 : 56, height: 28)
         autoButton.needsDisplay = true
-        let lx = autoButton.frame.maxX + 12
+        let lx = (AppInfo.isStore ? mainButton : autoButton).frame.maxX + 12
         let lh = label.intrinsicContentSize.height, box = watermarkBox.intrinsicContentSize
         watermarkBox.frame = CGRect(x: bounds.width - box.width - 12, y: (h - box.height) / 2, width: box.width, height: box.height)
         label.frame = CGRect(x: lx, y: (h - lh) / 2, width: max(0, bounds.width - lx - 12 - (watermarkBox.isHidden ? 0 : box.width + 12)), height: lh)

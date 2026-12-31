@@ -45,7 +45,7 @@ enum SettingsSelfTest {
         }
         s.saveFolder = nil
         m.reload()
-        check("저장 폴더: 처음 값은 바탕화면, 문구도 전과 같음", m.savesToDesktop && SaveFolder.place() == "바탕화면" && CaptureAction.done.title == "완료 · 바탕화면에 저장")
+        check("저장 폴더: 처음 값은 바탕화면, 문구도 전과 같음", m.savesToStandard && SaveFolder.place() == (AppInfo.isStore ? "다운로드 폴더" : "바탕화면") && CaptureAction.done.title == "완료 · \(SaveFolder.place())에 저장")
         m.tab = .save; shot("settings-save.png")
         try? Data().write(to: good.appendingPathComponent("QuickCapture 시험.mp4"))
         let rc = RecorderController(defaults: nil)
@@ -76,7 +76,7 @@ enum SettingsSelfTest {
         if case .noFolder? = refused as? RecordError {} else { check("저장 폴더: 없으면 녹화를 시작하지 않음", false) }
         check("저장 폴더: 없어진 폴더를 새로 만들지 않음", done && !ScreenRecorder.shared.isRecording && !fm.fileExists(atPath: good.path))
         m.resetFolder()
-        check("저장 폴더: 되돌리면 바탕화면이고 설정 값도 지움", m.savesToDesktop && s.saveFolder == nil)
+        check("저장 폴더: 되돌리면 바탕화면이고 설정 값도 지움", m.savesToStandard && s.saveFolder == nil)
     }
 
     static func run(outDir: String) -> Int {

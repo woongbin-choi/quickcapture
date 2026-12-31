@@ -106,7 +106,9 @@ enum SelfTest {
         if on("채우기") { failures += FillSelfTest.run(screen: screen) }
         if on("합치기") { failures += CombineSelfTest.run(outDir: outDir) }
         if on("스크롤") { failures += ScrollSelfTest.run(outDir: outDir) }
+        #if !APPSTORE
         if on("업데이트") { failures += UpdateSelfTest.offline() }
+        #endif
         if on("알림") {
         // 복사 알림 모양: 그려서 파일로 남기고 크기·문구 확인
         let toast = ToastView(title: "복사되었습니다", detail: "사각형 · 640 × 320")
