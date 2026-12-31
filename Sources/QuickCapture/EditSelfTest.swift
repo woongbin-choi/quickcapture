@@ -220,6 +220,42 @@ enum EditSelfTest {
         let lost = save(r, to: dir.appendingPathComponent("없는 폴더")) { r.press(.done) }
         check("저장 못 하면 클립보드에라도 남김", lost == nil && r.pb.data(forType: .png) != nil)
 
+        // MARK: 다른 폴더에 저장
+        let picked = OverlayController.lastPicked
+        OverlayController.lastPicked = nil
+        defer { OverlayController.lastPicked = picked }
+        let other = dir.appendingPathComponent("다른 곳", isDirectory: true)
+        try? FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        var asked: [(URL, String)] = []
+        r = rig(); r.oc.saveFolder = dir
+        r.oc.askWhere = { asked.append(($0, $1)); $2(nil) }
+        r.key(kVK_ANSI_K); r.drag(CGPoint(x: rect.minX, y: 250), CGPoint(x: rect.minX + 100, y: 250)); r.press(.saveAs)
+        let cutKept = r.v.crop == nil && r.v.selection?.boundingBoxOfPath.width == 200
+        r.key(kVK_ANSI_W); r.drag(CGPoint(x: 330, y: 200), CGPoint(x: 400, y: 260))
+        check("다른 폴더: 그만두면 자르던 틀이 적용된 채 이어서 그림, 기록·클립보드는 그대로", cutKept && !r.closed && !r.oc.asking && r.v.strokes.count == 1
+              && r.history.items.isEmpty && r.pb.data(forType: .png) == nil)
+        check("다른 폴더: 저장 폴더에서 열리고 이름은 완료와 같은 규칙", asked.count == 1 && asked[0].0 == dir && asked[0].1.hasPrefix("QuickCapture ") && asked[0].1.hasSuffix(".png"))
+        var reply: ((URL?) -> Void)?
+        r = rig(); r.pb.setString("그대로", forType: .string)
+        r.oc.askWhere = { _, _, a in reply = a }
+        r.press(.saveAs); r.oc.setShape(.ellipse)
+        check("다른 폴더: 묻는 동안 모양 바꾸기를 막음", r.oc.asking && r.v.shape == .rectangle && !r.closed)
+        let target = other.appendingPathComponent("내 이름.png")
+        try? Data("옛것".utf8).write(to: target)
+        let there = save(r, to: dir) { reply?(target) }
+        check("다른 폴더: 고른 이름으로 덮어써 저장하고 닫힘, 클립보드는 그대로, 기록에는 남음", r.closed && there == target && r.pb.string(forType: .string) == "그대로" && r.history.items.count == 1
+              && (try? Data(contentsOf: target)).flatMap { NSBitmapImageRep(data: $0)?.cgImage }.map(Bitmap.init) == plain)
+        r = rig(); r.oc.saveFolder = dir; asked = []
+        r.oc.askWhere = { asked.append(($0, $1)); $2(nil) }
+        r.key(kVK_ANSI_S, [.command, .shift])
+        check("⇧⌘S: 마지막에 고른 폴더에서 열리고 설정의 저장 폴더는 그대로", asked.first.map { SaveFolder.same($0.0, other) } ?? false && r.oc.saveFolder == dir)
+        r = rig(); r.oc.askWhere = { $2(dir.appendingPathComponent("없는 폴더/a.png")) }
+        let missed = save(r, to: dir) { r.press(.saveAs) }
+        check("다른 폴더: 저장 못 하면 클립보드로", missed == nil && r.closed && r.pb.data(forType: .png) != nil)
+        r = rig(); r.oc.askWhere = { _, _, a in reply = a }
+        r.press(.saveAs); r.oc.close(); reply?(other.appendingPathComponent("늦음.png"))
+        check("다른 폴더: 묻는 사이 닫히면 늦은 답은 버림", r.history.items.isEmpty && !FileManager.default.fileExists(atPath: other.appendingPathComponent("늦음.png").path))
+
         // MARK: 모습
         let layout = ToolbarLayout(toolCount: AnnotationTool.slots.count, showsPattern: true, colorCount: 4, showsWatermark: true, showsActions: true)
         check("다 붙은 막대 너비 \(Int(layout.width)) 가 작은 화면(1024)에도 들어감", layout.width <= 1000)

@@ -3,12 +3,13 @@ import Carbon.HIToolbox
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable {
-    case actions, style, permission, about
+    case actions, style, save, permission, about
 
     var title: String {
         switch self {
         case .actions: return "기능"
         case .style: return "스타일"
+        case .save: return "저장"
         case .permission: return "권한"
         case .about: return "정보"
         }
@@ -18,6 +19,7 @@ enum SettingsTab: String, CaseIterable {
         switch self {
         case .actions: return "circle.hexagongrid"
         case .style: return "paintbrush"
+        case .save: return "folder"
         case .permission: return "lock.shield"
         case .about: return "info.circle"
         }
@@ -63,6 +65,13 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var logoRefused = false
     @Published var mosaicBlock = 10.0 { didSet { if !loading { store.mosaicBlock = mosaicBlock } } }
 
+    @Published private(set) var saveFolder = SaveFolder.current
+    /// 고른 폴더에 쓸 수 없어 바꾸지 않았는지
+    @Published private(set) var folderRefused = false
+    /// 지금 저장 폴더가 없는지(뽑은 드라이브 등)
+    @Published private(set) var folderMissing = false
+    @Published private(set) var folderChecking = false
+
     @Published private(set) var screenAllowed = false
     @Published private(set) var scrollAllowed = false
     @Published private(set) var update: Updater.State = .idle
@@ -106,6 +115,8 @@ final class SettingsModel: ObservableObject {
         toolbarTools = store.toolbarTools
         toolbarPattern = store.toolbarPattern
         toolbarRefused = false
+        folderRefused = false
+        refreshFolder()
         palette = store.palette
         strokeHex = store.strokeColorHex
         fillWhite = store.fillWhite
@@ -326,6 +337,46 @@ final class SettingsModel: ObservableObject {
         p.prompt = "고르기"
         guard p.runModal() == .OK, let url = p.url else { return }
         setLogo(from: url)
+    }
+
+    // MARK: 저장 폴더
+
+    var savesToDesktop: Bool { SaveFolder.same(saveFolder, SaveFolder.desktop) }
+
+    func pickFolder() {
+        let p = NSOpenPanel()
+        (p.canChooseFiles, p.canChooseDirectories, p.canCreateDirectories) = (false, true, true)
+        p.directoryURL = saveFolder
+        p.message = "캡처와 녹화를 저장할 폴더를 고르세요."
+        p.prompt = "고르기"
+        guard p.runModal() == .OK, let url = p.url else { return }
+        Task { await setSaveFolder(url) }
+    }
+
+    /// 파일을 만들어 볼 수 있을 때만 바꾼다. macOS 가 접근을 물으며 멈출 수 있어 따로 확인한다.
+    func setSaveFolder(_ url: URL) async {
+        guard !folderChecking else { return }
+        folderChecking = true
+        let ok = await Task.detached { SaveFolder.canWrite(url) }.value
+        folderChecking = false
+        folderRefused = !ok
+        if ok { store.saveFolder = SaveFolder.same(url, SaveFolder.desktop) ? nil : url.path }
+        refreshFolder()
+    }
+
+    func resetFolder() {
+        store.saveFolder = nil
+        folderRefused = false
+        refreshFolder()
+    }
+
+    func refreshFolder() {
+        let folder = SaveFolder.current
+        if saveFolder != folder { (saveFolder, folderMissing) = (folder, false) }
+        Task {
+            let missing = await Task.detached { !SaveFolder.exists(folder) }.value
+            if saveFolder == folder, folderMissing != missing { folderMissing = missing }
+        }
     }
 
     // MARK: 캡처 툴바 구성
@@ -561,7 +612,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     // 녹화하다 말고 다른 데로 가면 전역 단축키가 꺼진 채 남지 않게 끝낸다
     func windowDidResignKey(_ notification: Notification) { MainActor.assumeIsolated { model.stopRecording() } }
-    func windowDidBecomeKey(_ notification: Notification) { MainActor.assumeIsolated { model.refreshPermission() } }
+    func windowDidBecomeKey(_ notification: Notification) { MainActor.assumeIsolated { model.refreshPermission(); model.refreshFolder() } }
     func windowWillClose(_ notification: Notification) {
         MainActor.assumeIsolated {
             model.stopRecording()

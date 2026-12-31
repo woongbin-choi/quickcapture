@@ -24,6 +24,61 @@ struct ToolStyleBackup {
 /// 설정 창 검증: 단축키 바꾸기 규칙, 스타일 값이 캡처에 쓰이는지, 실제 클릭, 탭별 그림.
 @MainActor
 enum SettingsSelfTest {
+    /// 저장 폴더: 고르기, 못 쓰는 폴더, 없어진 폴더, 문구. 실제 바탕화면에는 쓰지 않는다.
+    private static func saveFolder(_ m: SettingsModel, outDir: String, check: (String, Bool) -> Void, spin: (TimeInterval) -> Void, shot: (String) -> Void) {
+        let s = Settings.shared, fm = FileManager.default, before = s.saveFolder
+        let base = URL(fileURLWithPath: outDir).appendingPathComponent("save-folder", isDirectory: true)
+        let good = base.appendingPathComponent("캡처 모음", isDirectory: true), locked = base.appendingPathComponent("잠긴 곳", isDirectory: true)
+        try? fm.removeItem(at: base)
+        for u in [good, locked] { try? fm.createDirectory(at: u, withIntermediateDirectories: true) }
+        try? fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)
+        defer {
+            s.saveFolder = before
+            m.reload()
+            try? fm.removeItem(at: base)
+        }
+        func wait(_ done: () -> Bool) { let end = Date().addingTimeInterval(5); while !done(), Date() < end { spin(0.02) } }
+        func choose(_ u: URL) {
+            var done = false
+            Task { await m.setSaveFolder(u); done = true }
+            wait { done }
+        }
+        s.saveFolder = nil
+        m.reload()
+        check("저장 폴더: 처음 값은 바탕화면, 문구도 전과 같음", m.savesToDesktop && SaveFolder.place() == "바탕화면" && CaptureAction.done.title == "완료 · 바탕화면에 저장")
+        m.tab = .save; shot("settings-save.png")
+        try? Data().write(to: good.appendingPathComponent("QuickCapture 시험.mp4"))
+        let rc = RecorderController(defaults: nil)
+        choose(good)
+        check("저장 폴더: 고르면 완료·녹화가 그 폴더를 씀", s.saveFolder == good.path && !m.folderRefused
+              && SaveFolder.same(OverlayController(shots: [], shape: .rectangle, previousApp: nil).saveFolder, good)
+              && SaveFolder.same(ScreenRecorder.newFileURL().deletingLastPathComponent(), good) && CaptureAction.done.title == "완료 · 캡처 모음 폴더에 저장")
+        check("저장 폴더: 써 본 파일은 남지 않음", (try? fm.contentsOfDirectory(atPath: good.path)) == ["QuickCapture 시험.mp4"])
+        wait { !rc.list.thumbs.isEmpty }
+        check("저장 폴더: 열려 있던 녹화 창의 목록도 바뀜", rc.list.thumbs.map(\.url.lastPathComponent) == ["QuickCapture 시험.mp4"])
+        shot("settings-save-custom.png")
+        choose(locked)
+        check("저장 폴더: 쓸 수 없는 폴더는 바꾸지 않고 알림", m.folderRefused && s.saveFolder == good.path)
+        shot("settings-save-refused.png")
+        check("저장 폴더: 긴 이름은 10자로 줄임", SaveFolder.place(base.appendingPathComponent("아주아주긴이름의폴더입니다")) == "아주아주긴이름의폴… 폴더")
+        try? fm.removeItem(at: good)
+        m.reload()
+        wait { m.folderMissing }
+        check("저장 폴더: 없어지면 바탕화면으로 바꾸지 않고 알림", m.folderMissing && SaveFolder.same(SaveFolder.current, good) && SaveFolder.failureHint(good).contains("저장 탭"))
+        shot("settings-save-missing.png")
+        var refused: Error?, done = false
+        Task {
+            do { try await ScreenRecorder.shared.start(displayID: CGMainDisplayID(), rect: CGRect(x: 0, y: 0, width: 100, height: 100), screenSize: CGSize(width: 800, height: 600), scale: 1) }
+            catch { refused = error }
+            done = true
+        }
+        wait { done }
+        if case .noFolder? = refused as? RecordError {} else { check("저장 폴더: 없으면 녹화를 시작하지 않음", false) }
+        check("저장 폴더: 없어진 폴더를 새로 만들지 않음", done && !ScreenRecorder.shared.isRecording && !fm.fileExists(atPath: good.path))
+        m.resetFolder()
+        check("저장 폴더: 되돌리면 바탕화면이고 설정 값도 지움", m.savesToDesktop && s.saveFolder == nil)
+    }
+
     static func run(outDir: String) -> Int {
         var failures = 0
         func check(_ name: String, _ ok: Bool) {
@@ -288,7 +343,7 @@ enum SettingsSelfTest {
         click(622, 234)
         let took = w.performKeyEquivalent(with: key(kVK_ANSI_J, [.command], "j"))
         check("⌘ 조합도 창이 받음", took && s.hotkeys[.ellipse]?.display == "⌘J")
-        click(350, 32)
+        click(313, 32)
         check("위 탭을 클릭하면 스타일로 바뀜", m.tab == .style)
         m.tab = .actions
         spin()
@@ -367,6 +422,7 @@ enum SettingsSelfTest {
             _ = w.performKeyEquivalent(with: key(kVK_ANSI_A, [.command], "ㅁ"))
             return (w.firstResponder as? NSTextView)?.selectedRange().length ?? -1
         }
+        saveFolder(m, outDir: outDir, check: check, spin: spin, shot: shot)
         m.tab = .permission; shot("settings-permission.png")
         m.tab = .about; shot("settings-about.png")
         // MARK: 색 고르는 창 자리

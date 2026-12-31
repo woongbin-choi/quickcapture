@@ -532,6 +532,15 @@ final class Settings {
     }
 
     /// 모양 바깥(사각 bounding box 안)을 흰색으로 채울지. 끄면 투명 PNG.
+    /// 저장 폴더의 경로. nil 이면 바탕화면.
+    var saveFolder: String? {
+        get { d.string(forKey: "saveFolder") }
+        set {
+            d.set(newValue, forKey: "saveFolder")
+            NotificationCenter.default.post(name: SaveFolder.changed, object: nil)
+        }
+    }
+
     var fillWhite: Bool {
         get { d.object(forKey: "fillWhite") == nil ? true : d.bool(forKey: "fillWhite") }
         set { d.set(newValue, forKey: "fillWhite") }

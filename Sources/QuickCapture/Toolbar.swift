@@ -24,14 +24,15 @@ enum ToolbarItem: Hashable {
 
 /// 캡처 막대 오른쪽 끝의 단추
 enum CaptureAction: CaseIterable {
-    case rotate, crop, discard, done
+    case rotate, crop, discard, saveAs, done
 
     var title: String {
         switch self {
         case .rotate: return "왼쪽으로 회전"
         case .crop: return "자르기"
         case .discard: return "버리기"
-        case .done: return "완료 · 바탕화면에 저장"
+        case .saveAs: return "다른 폴더에 저장"
+        case .done: return "완료 · \(SaveFolder.place())에 저장"
         }
     }
     /// 완료는 글자로 그린다
@@ -40,6 +41,7 @@ enum CaptureAction: CaseIterable {
         case .rotate: return "rotate.left"
         case .crop: return "crop"
         case .discard: return "trash"
+        case .saveAs: return "folder"   // 안에 화살표를 덧그린다
         case .done: return nil
         }
     }
@@ -48,6 +50,7 @@ enum CaptureAction: CaseIterable {
         case .rotate: return "L"
         case .crop: return "K"
         case .discard: return "ESC"
+        case .saveAs: return "⇧⌘S"
         case .done: return "⌘S"
         }
     }
@@ -60,7 +63,7 @@ struct ToolbarLayout {
     var colorCount: Int
     /// 워터마크를 자동으로 넣는 동안에만 선 종류 옆에 끄기 단추가 붙는다
     var showsWatermark = false
-    /// 캡처 화면에서만 색 오른쪽에 회전·자르기 | 버리기·완료가 붙는다. 늘 있는 단추라 설정 창에는 그리지 않는다.
+    /// 캡처 화면에서만 색 오른쪽에 회전·자르기 | 버리기·다른 폴더에 저장·완료가 붙는다. 늘 있는 단추라 설정 창에는 그리지 않는다.
     var showsActions = false
 
     static let pad: CGFloat = 12, tool = CGSize(width: 30, height: 28), toolGap: CGFloat = 4
@@ -83,7 +86,8 @@ struct ToolbarLayout {
         case .rotate: return first
         case .crop: return first + step
         case .discard: return second
-        case .done: return second + step
+        case .saveAs: return second + step
+        case .done: return second + step * 2
         }
     }
     var width: CGFloat { (showsActions ? actionX(.done) + Self.done : colorsEnd) + Self.pad }

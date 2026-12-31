@@ -203,16 +203,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func saveAgain(_ rec: CaptureRecord, on screen: NSScreen) {
         guard let img = rec.image else { return }
-        // 처음 저장할 때 macOS 가 바탕화면 접근을 물으며 멈출 수 있어 따로 쓴다
+        let folder = SaveFolder.current
+        // 처음 저장할 때 macOS 가 폴더 접근을 물으며 멈출 수 있어 따로 쓴다
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = Result { try CaptureFile.save(img, pointScale: rec.scale, in: ScreenRecorder.folder) }
+            let result = Result { try CaptureFile.save(img, pointScale: rec.scale, in: folder) }
+            let place = SaveFolder.place(folder), hint = (try? result.get()) == nil ? SaveFolder.failureHint(folder) : ""
             DispatchQueue.main.async {
                 switch result {
                 case .success(let url):
                     NSSound(named: "Pop")?.play()
-                    CopyToast.show(title: "바탕화면에 저장했습니다", detail: url.lastPathComponent, on: screen)
+                    CopyToast.show(title: "\(place)에 저장했습니다", detail: url.lastPathComponent, on: screen)
                 case .failure:
-                    CopyToast.show(title: "저장하지 못했습니다", detail: "시스템 설정 → 파일 및 폴더에서 바탕화면 접근을 확인해 주세요",
+                    CopyToast.show(title: "저장하지 못했습니다", detail: hint,
                                    on: screen, duration: 4, symbol: "exclamationmark.triangle")
                 }
             }
@@ -602,7 +604,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pb.writeObjects([result.url as NSURL])
             NSSound(named: "Pop")?.play()
             CopyToast.show(title: "녹화가 복사되었습니다",
-                           detail: "\(RecordGeometry.clock(result.duration)) · 바탕화면에 저장",
+                           detail: "\(RecordGeometry.clock(result.duration)) · \(SaveFolder.place(result.url.deletingLastPathComponent()))에 저장",
                            duration: 2.4, symbol: "video.fill")
         }
     }

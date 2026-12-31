@@ -22,7 +22,7 @@ enum RecordedClips {
 final class ClipListView: NSView {
     static let height: CGFloat = 84
 
-    private let folder: URL
+    var folder: URL { didSet { if folder != oldValue { reload() } } }
     private let pasteboard: NSPasteboard
     private let scroll = NSScrollView()
     private let row = NSView()
@@ -67,7 +67,7 @@ final class ClipListView: NSView {
         row.frame = CGRect(x: 0, y: 0, width: max(scroll.contentSize.width, 10 + CGFloat(thumbs.count) * (w + gap)), height: Self.height)
     }
 
-    /// 폴더를 다시 읽는다. 바탕화면은 처음에 macOS 가 접근 허용을 물으며 멈춰 있을 수 있어 뒤에서 읽는다.
+    /// 폴더를 다시 읽는다. 폴더에 따라 처음에 macOS 가 접근 허용을 물으며 멈춰 있을 수 있어 뒤에서 읽는다.
     func reload() {
         generation += 1
         let gen = generation, folder = folder
@@ -82,8 +82,10 @@ final class ClipListView: NSView {
 
     func apply(_ found: Result<[URL], Error>) {
         let urls = (try? found.get()) ?? []
-        if case .failure = found {
-            message.stringValue = "바탕화면을 읽을 수 없습니다 · 시스템 설정 › 개인정보 보호 및 보안 › 파일 및 폴더에서 허용"
+        if case .failure(let error) = found, (error as? CocoaError)?.code == .fileReadNoSuchFile {
+            message.stringValue = "저장 폴더를 찾을 수 없습니다 · 설정의 저장 탭에서 확인해 주세요"
+        } else if case .failure = found {
+            message.stringValue = "\(SaveFolder.same(folder, SaveFolder.desktop) ? "바탕화면을" : SaveFolder.place(folder) + "를") 읽을 수 없습니다 · 시스템 설정 › 개인정보 보호 및 보안 › 파일 및 폴더에서 허용"
         } else {
             message.stringValue = urls.isEmpty ? "녹화하면 여기에 쌓입니다" : ""
         }
@@ -238,7 +240,7 @@ final class ClipThumbView: NSView, NSDraggingSource {
     // MARK: NSDraggingSource
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-        context == .outsideApplication ? .copy : []   // 옮기기가 아니라 복사: 바탕화면 원본이 사라지지 않게
+        context == .outsideApplication ? .copy : []   // 옮기기가 아니라 복사: 폴더의 원본이 사라지지 않게
     }
     func draggingSession(_ session: NSDraggingSession, willBeginAt screenPoint: NSPoint) { list?.onDragging?(true) }
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {

@@ -166,6 +166,10 @@ enum HistorySelfTest {
         }
         var c = open()
         shot(c, "history-1.png")
+        let folderBefore = Settings.shared.saveFolder
+        Settings.shared.saveFolder = "/tmp/아주아주긴이름의폴더입니다"   // 줄인 이름 중 가장 긴 단추
+        shot(HistoryController(screen: display, history: h), "history-long-folder.png")
+        Settings.shared.saveFolder = folderBefore
         let first = c.model.selected == 0 && c.model.current?.title == "전체 화면"
         c.window?.contentView?.keyDown(with: key(123))
         let stays = c.model.selected == 0

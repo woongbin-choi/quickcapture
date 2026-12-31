@@ -156,9 +156,7 @@ enum Cropper {
 enum CaptureFile {
     /// PNG 로 저장한다. 같은 이름이 있으면 덮어쓰지 않고 뒤에 번호를 붙인다. 저장한 자리를 돌려준다.
     static func save(_ image: CGImage, pointScale: CGFloat, in folder: URL, date: Date = Date()) throws -> URL {
-        guard let png = ClipboardWriter.rep(image, pointScale: pointScale).representation(using: .png, properties: [:]) else {
-            throw CocoaError(.fileWriteUnknown)
-        }
+        let png = try png(image, pointScale: pointScale)
         let first = ScreenRecorder.newFileURL(date: date, in: folder, ext: "png")
         for n in 1...99 {
             let url = n == 1 ? first : folder.appendingPathComponent("\(first.deletingPathExtension().lastPathComponent) (\(n)).png")
@@ -168,6 +166,19 @@ enum CaptureFile {
             } catch CocoaError.fileWriteFileExists { continue }
         }
         throw CocoaError(.fileWriteFileExists)
+    }
+
+    /// 저장 창에서 고른 자리에 쓴다. 같은 이름은 그 창에서 이미 바꾸겠다고 답한 것이라 덮어쓴다.
+    static func save(_ image: CGImage, pointScale: CGFloat, as url: URL) throws -> URL {
+        try png(image, pointScale: pointScale).write(to: url, options: .atomic)
+        return url
+    }
+
+    private static func png(_ image: CGImage, pointScale: CGFloat) throws -> Data {
+        guard let png = ClipboardWriter.rep(image, pointScale: pointScale).representation(using: .png, properties: [:]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return png
     }
 }
 

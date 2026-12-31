@@ -39,6 +39,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSDesktopFolderUsageDescription</key><string>캡처와 화면 녹화 파일을 바탕화면에 저장하고 녹화 목록을 보여 줍니다.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>캡처와 화면 녹화 파일을 고른 폴더에 저장하고 녹화 목록을 보여 줍니다.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>캡처와 화면 녹화 파일을 고른 폴더에 저장하고 녹화 목록을 보여 줍니다.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>캡처와 화면 녹화 파일을 고른 폴더에 저장하고 녹화 목록을 보여 줍니다.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>캡처와 화면 녹화 파일을 고른 폴더에 저장하고 녹화 목록을 보여 줍니다.</string>
+  <key>NSFileProviderDomainUsageDescription</key><string>캡처와 화면 녹화 파일을 고른 폴더에 저장하고 녹화 목록을 보여 줍니다.</string>
 </dict>
 </plist>
 PLIST

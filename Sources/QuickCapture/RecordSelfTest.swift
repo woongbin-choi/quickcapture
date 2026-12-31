@@ -15,6 +15,7 @@ enum RecordSelfTest {
         guard let screen = NSScreen.main else { print("FAIL 녹화 화면 없음"); return 1 }
         let rect = CGRect(x: 100, y: 100, width: 401, height: 301)   // 홀수 → 짝수로 맞춰지는지도 본다
         let url = URL(fileURLWithPath: dir).appendingPathComponent("record-test.mp4")
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
 
         // 화면이 바뀌도록 영역 위에 깜빡이는 창을 띄운다(우리 앱 창은 영상에서 빠지므로 '바뀌는 화면'은 아니지만,
         // 화면이 그대로여도 멈춘 시각까지 길이가 채워지는지 함께 확인된다)

@@ -104,13 +104,19 @@ final class RecorderController {
     /// 빨간 버튼을 눌렀을 때(녹화 중이면 멈춤)
     var onRecordButton: (() -> Void)?
     private let defaults: UserDefaults?
+    private var folderObserver: NSObjectProtocol?
     private(set) var isRecording = false
     var isVisible: Bool { glass.isVisible }
 
-    /// 테스트에서는 defaults 를 nil 로, 폴더·페이스트보드를 따로 준다.
-    init(folder: URL = ScreenRecorder.folder, pasteboard: NSPasteboard = .general, defaults: UserDefaults? = .standard) {
+    /// folder 를 주지 않으면 설정의 저장 폴더를 따라간다. 테스트에서는 defaults 를 nil 로, 폴더·페이스트보드를 따로 준다.
+    init(folder: URL? = nil, pasteboard: NSPasteboard = .general, defaults: UserDefaults? = .standard) {
         self.defaults = defaults
-        list = ClipListView(folder: folder, pasteboard: pasteboard)
+        list = ClipListView(folder: folder ?? SaveFolder.current, pasteboard: pasteboard)
+        if folder == nil {
+            folderObserver = NotificationCenter.default.addObserver(forName: SaveFolder.changed, object: nil, queue: .main) { [weak self] _ in
+                self?.list.folder = SaveFolder.current
+            }
+        }
         glass.contentView = glassView
         // 틀을 누르면 틀이 앞으로 나온다. 겹쳐도 버튼이 가려지지 않게 한 단계 위에 둔다.
         control.level = NSWindow.Level(rawValue: glass.level.rawValue + 1)
@@ -144,6 +150,8 @@ final class RecorderController {
         }
         list.onOpened = { [weak self] in self?.close() }
     }
+
+    deinit { if let folderObserver { NotificationCenter.default.removeObserver(folderObserver) } }
 
     var controlHeight: CGFloat { isRecording ? Self.barHeight : Self.barHeight + ClipListView.height }
 

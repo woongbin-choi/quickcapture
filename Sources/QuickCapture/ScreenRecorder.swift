@@ -31,12 +31,13 @@ enum RecordGeometry {
 }
 
 enum RecordError: LocalizedError {
-    case noDisplay, writer(String), tooSmall
+    case noDisplay, writer(String), tooSmall, noFolder
     var errorDescription: String? {
         switch self {
         case .noDisplay: return "녹화할 화면을 찾지 못했습니다."
         case .writer(let m): return "영상 파일을 만들지 못했습니다. (\(m))"
         case .tooSmall: return "녹화 영역이 너무 작습니다."
+        case .noFolder: return "저장 폴더를 찾을 수 없습니다. 설정의 저장 탭에서 확인해 주세요."
         }
     }
 }
@@ -63,12 +64,7 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     /// 녹화가 스스로 끊겼을 때(화면 분리 등) 불린다
     var onUnexpectedStop: ((Error) -> Void)?
 
-    /// 저장 폴더: 바탕화면(macOS 스크린샷과 같은 곳)
-    static var folder: URL {
-        FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first!
-    }
-
-    static func newFileURL(date: Date = Date(), in folder: URL = ScreenRecorder.folder, ext: String = "mp4") -> URL {
+    static func newFileURL(date: Date = Date(), in folder: URL = SaveFolder.current, ext: String = "mp4") -> URL {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
@@ -80,6 +76,9 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     func start(displayID: CGDirectDisplayID, rect: CGRect, screenSize: CGSize, scale: CGFloat,
                to url: URL = ScreenRecorder.newFileURL()) async throws {
         guard !isRecording else { return }
+        // 없어진 폴더를 새로 만들지 않는다(뽑은 드라이브 자리에 엉뚱한 폴더가 생긴다)
+        let folder = url.deletingLastPathComponent()
+        guard await Task.detached(operation: { SaveFolder.exists(folder) }).value else { throw RecordError.noFolder }
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == displayID }) else { throw RecordError.noDisplay }
         let me = content.applications.first { $0.processID == getpid() }
@@ -98,7 +97,6 @@ final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
         cfg.pixelFormat = kCVPixelFormatType_32BGRA
         cfg.queueDepth = 6
 
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: url)
         let writer: AVAssetWriter
         do { writer = try AVAssetWriter(outputURL: url, fileType: .mp4) } catch { throw RecordError.writer(error.localizedDescription) }

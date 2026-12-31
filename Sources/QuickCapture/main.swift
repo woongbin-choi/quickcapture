@@ -33,6 +33,11 @@ if args.count >= 3, args[1] == "--selftest-scroll" {
     RunLoop.main.run()
 }
 
+if args.count >= 3, args[1] == "--selftest-saveas" {
+    Task { @MainActor in exit(await SaveAsSelfTest.run(dir: args[2])) }
+    NSApplication.shared.run()
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

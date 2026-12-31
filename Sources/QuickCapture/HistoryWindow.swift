@@ -72,7 +72,7 @@ struct HistoryFace: View {
                     .lineLimit(1)
                     Spacer()
                     SoftButton("합치기 창에 넣기") { act(.combine) }.fixedSize()
-                    SoftButton("바탕화면에 저장") { act(.save) }.fixedSize()
+                    SoftButton("\(SaveFolder.place())에 저장") { act(.save) }.fixedSize()
                     SoftButton("복사  ↩", primary: true) { act(.copy) }.fixedSize()
                 }
                 HStack(spacing: 8) {

@@ -23,6 +23,7 @@ struct SettingsView: View {
                 switch model.tab {
                 case .actions: ActionsTab(model: model)
                 case .style: StyleTab(model: model)
+                case .save: SaveTab(model: model)
                 case .permission: PermissionTab(model: model)
                 case .about: AboutTab(model: model)
                 }
@@ -1092,6 +1093,49 @@ enum StylePreview {
     }
 }
 
+// MARK: - 저장
+
+private struct SaveTab: View {
+    @ObservedObject var model: SettingsModel
+
+    private var note: String? {
+        if model.folderRefused { return "그 폴더에는 저장할 수 없어 바꾸지 않았습니다. 다른 폴더를 골라 주세요." }
+        if model.folderMissing { return "지금 이 폴더를 찾을 수 없습니다. 드라이브가 연결됐는지 확인하거나 다른 폴더를 골라 주세요." }
+        return nil
+    }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 16) {
+                    Image(systemName: "folder").font(.system(size: 24)).foregroundStyle(Theme.accent).frame(width: 36)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(SaveFolder.place(model.saveFolder)).font(.system(size: 15, weight: .semibold))
+                        // 끝의 폴더 이름이 보이게 앞을 줄인다
+                        Text((model.saveFolder.path as NSString).abbreviatingWithTildeInPath).foregroundStyle(Theme.dim)
+                            .lineLimit(1).truncationMode(.head).help(model.saveFolder.path)
+                    }
+                    Spacer(minLength: 0)
+                }
+                if let note {
+                    Label(note, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 8) {
+                    SoftButton(model.folderChecking ? "확인하는 중…" : "폴더 고르기…", primary: true) { model.pickFolder() }.fixedSize()
+                    if !model.savesToDesktop { SoftButton("바탕화면으로 되돌리기") { model.resetFolder() }.fixedSize() }
+                }
+                .disabled(model.folderChecking)
+                Divider().overlay(Theme.line)
+                Text("완료(⌘S), 최근 캡처의 저장, 화면 녹화가 이 폴더에 파일로 남습니다. Enter 로 복사한 캡처는 파일로 남기지 않습니다. 폴더를 바꿔도 이미 저장한 파일은 옮기지 않습니다.")
+                    .foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(18)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
+            Spacer()
+        }
+    }
+}
+
 // MARK: - 권한
 
 private struct PermissionTab: View {
@@ -1101,7 +1145,7 @@ private struct PermissionTab: View {
         VStack(spacing: 16) {
             row("rectangle.dashed.badge.record", "화면 기록", "캡처와 녹화에 꼭 필요합니다. 켠 뒤에도 안 되면 \(AppInfo.name)를 다시 실행하세요.",
                 status: model.screenAllowed ? "허용됨" : "꺼져 있음", ok: model.screenAllowed, pane: "Privacy_ScreenCapture")
-            row("menubar.dock.rectangle", "바탕화면 폴더", "녹화 파일을 저장하고 목록을 보여 주는 데 씁니다. 처음 쓸 때 macOS 가 물어봅니다.",
+            row("folder", model.savesToDesktop ? "바탕화면 폴더" : SaveFolder.place(model.saveFolder), "캡처와 녹화를 저장하고 녹화 목록을 보여 주는 데 씁니다. \(model.savesToDesktop ? "" : "폴더에 따라 ")처음 쓸 때 macOS 가 물어봅니다.",
                 status: nil, ok: true, pane: "Privacy_FilesAndFolders")
             row("computermouse", ScrollPermission.paneName, "스크롤 캡처의 자동 스크롤에만 씁니다. 직접 굴릴 때는 없어도 됩니다.",
                 status: model.scrollAllowed ? "허용됨" : "꺼져 있음", ok: model.scrollAllowed, pane: "Privacy_Accessibility")

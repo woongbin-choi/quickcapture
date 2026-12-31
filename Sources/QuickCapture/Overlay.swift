@@ -4,8 +4,15 @@ import Carbon.HIToolbox
 /// 다른 앱을 활성 상태로 둔 채로도 키 입력(ESC·Enter·숫자·색 키)을 받는 패널.
 /// macOS 14+ 에서는 앱 활성화가 거절될 수 있어 일반 창이면 키가 안 먹는다.
 class OverlayWindow: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { true }
+    /// 저장 창이 떠 있는 동안 마우스와 키를 받지 않는다. 클릭이 뒤의 앱으로 새지도 않는다.
+    var isBlocked = false
+    override var canBecomeKey: Bool { !isBlocked }
+    override var canBecomeMain: Bool { !isBlocked }
+    override func sendEvent(_ event: NSEvent) {
+        if isBlocked, event.type != .appKitDefined, event.type != .systemDefined { return }
+        super.sendEvent(event)
+    }
+    override func performKeyEquivalent(with event: NSEvent) -> Bool { !isBlocked && super.performKeyEquivalent(with: event) }
 }
 
 /// 캡처 한 번 동안 모든 디스플레이 위에 뜨는 오버레이 묶음.
@@ -134,7 +141,7 @@ final class OverlayController {
     }
 
     func setShape(_ kind: ShapeKind) {
-        guard kind.isCaptureShape else { return }
+        guard kind.isCaptureShape, !asking else { return }
         if kind == .fullscreen {
             // 오버레이가 떠 있을 때 전체 화면을 고르면 마우스가 있는 화면을 그대로 복사한다
             let mouse = NSEvent.mouseLocation
@@ -173,35 +180,108 @@ final class OverlayController {
     }
 
     /// 완료: 클립보드는 그대로 두고 PNG 파일로 저장한다(테스트에서는 폴더를 바꾼다)
-    var saveFolder = ScreenRecorder.folder
+    var saveFolder = SaveFolder.current
     /// 저장이 끝난 뒤 불린다. 실패해서 클립보드에 대신 올렸으면 nil.
     var onSaved: ((URL?) -> Void)?
 
     func save(from view: OverlayView) {
         guard view.image != nil else { pendingCopy = { [weak self, weak view] in if let view { self?.save(from: view) } }; return }
         guard let (img, region) = render(view) else { close(); return }
-        let scale = view.scale, folder = saveFolder, pb = pasteboard, done = onSaved
+        let scale = view.scale, folder = saveFolder
+        finishSave(img, from: view, region: region, folder: folder, hint: { SaveFolder.failureHint(folder) }) {
+            try CaptureFile.save(img, pointScale: scale, in: folder)
+        }
+    }
+
+    /// 다른 폴더에 저장을 마지막으로 한 폴더. 앱을 끄면 잊고, 설정의 저장 폴더는 바꾸지 않는다.
+    static var lastPicked: URL?
+    /// 저장할 자리를 묻는다(테스트에서는 창 없이 바로 답한다). 그만두면 nil 을 준다.
+    lazy var askWhere: (_ folder: URL, _ name: String, _ answer: @escaping (URL?) -> Void) -> Void = { [weak self] in self?.showSavePanel($0, $1, $2) }
+    /// 저장할 자리를 묻는 중. 그동안 캡처 화면은 마우스와 키를 받지 않는다.
+    private(set) var asking = false
+    private(set) var savePanel: NSSavePanel?
+
+    /// 이 한 장만 다른 곳에 저장한다. 저장 창을 그만두면 캡처 화면으로 돌아와 이어서 그린다.
+    func saveAs(from view: OverlayView) {
+        guard !asking else { return }
+        guard view.image != nil else { pendingCopy = { [weak self, weak view] in if let view { self?.saveAs(from: view) } }; return }
+        guard let (img, region) = render(view) else { close(); return }
+        view.needsDisplay = true
+        let scale = view.scale, name = ScreenRecorder.newFileURL(in: saveFolder, ext: "png").lastPathComponent
+        asking = true
+        askWhere(Self.lastPicked ?? saveFolder, name) { [weak self, weak view] url in
+            guard let self, self.asking else { return }   // 묻는 사이 캡처 화면이 닫혔다
+            self.asking = false
+            guard let view else { return }
+            guard let url else { self.resume(view); return }
+            let folder = url.deletingLastPathComponent()
+            Self.lastPicked = folder
+            self.finishSave(img, from: view, region: region, folder: folder, hint: { "그 폴더에 쓸 수 있는지 확인해 주세요" }) {
+                try CaptureFile.save(img, pointScale: scale, as: url)
+            }
+        }
+    }
+
+    private func showSavePanel(_ folder: URL, _ name: String, _ answer: @escaping (URL?) -> Void) {
+        let p = NSSavePanel()
+        p.title = CaptureAction.saveAs.title
+        p.message = "이 캡처만 저장할 폴더와 이름을 고르세요."
+        p.directoryURL = folder
+        p.nameFieldStringValue = name
+        p.allowedContentTypes = [.png]
+        p.isExtensionHidden = false
+        p.canCreateDirectories = true
+        // 저장 창과 거기서 펼친 메뉴가 막에 가리지 않게, 막을 메뉴바 바로 위까지만 내린다
+        let under = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+        for win in windows { (win.level, win.isBlocked) = (under, true) }
+        p.level = NSWindow.Level(rawValue: under.rawValue + 1)
+        savePanel = p
+        NSApp.activate(ignoringOtherApps: true)
+        p.begin { [weak self] response in
+            self?.savePanel = nil
+            answer(response == .OK ? p.url : nil)
+        }
+        p.level = NSWindow.Level(rawValue: under.rawValue + 1)
+        p.makeKeyAndOrderFront(nil)
+        NSCursor.arrow.set()
+    }
+
+    /// 저장 창을 그만둔 뒤 하던 캡처로 돌아간다
+    private func resume(_ view: OverlayView) {
+        for win in windows { (win.level, win.isBlocked) = (.screenSaver, false) }
+        NSApp.activate(ignoringOtherApps: true)   // 저장 창이 떠 있는 동안 다른 앱으로 넘어갔을 수 있다
+        view.window?.makeKeyAndOrderFront(nil)
+        view.window?.makeFirstResponder(view)
+        view.window?.invalidateCursorRects(for: view)
+        view.noteModifiers(NSEvent.modifierFlags)
+    }
+
+    /// 기록에 남기고 캡처 화면을 닫은 뒤 파일로 쓴다. 실패하면 클립보드로 넘긴다.
+    private func finishSave(_ img: CGImage, from view: OverlayView, region: CaptureRegion, folder: URL,
+                            hint: @escaping () -> String, write: @escaping () throws -> URL) {
+        let scale = view.scale, pb = pasteboard, done = onSaved
         history?.add(img, scale: scale, title: view.shape.title, region: region)
         let screen = view.window?.screen
         // 다시 캡처(⌥6)는 복사 알림을 끄지만, 저장은 합치기 창이 열리지 않으니 알려 준다
         let toast = showsToast || onCopied != nil
-        // 처음 저장할 때 macOS 가 바탕화면 접근을 물어볼 수 있다. 그 창이 막에 가리지 않게 먼저 닫고, 답을 기다리는 동안 앱이 멈추지 않게 따로 쓴다.
+        // 처음 저장할 때 macOS 가 폴더 접근을 물어볼 수 있다. 그 창이 막에 가리지 않게 먼저 닫고, 답을 기다리는 동안 앱이 멈추지 않게 따로 쓴다.
         close()
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = Result { try CaptureFile.save(img, pointScale: scale, in: folder) }
+            let result = Result { try write() }
+            let place = SaveFolder.place(folder), why = (try? result.get()) == nil ? hint() : ""
             DispatchQueue.main.async {
                 switch result {
                 case .success(let url):
                     if toast {
                         NSSound(named: "Pop")?.play()
-                        CopyToast.show(title: "바탕화면에 저장했습니다", detail: url.lastPathComponent, on: screen)
+                        CopyToast.show(title: "\(place)에 저장했습니다", detail: url.lastPathComponent, on: screen)
                     }
                     done?(url)
                 case .failure:
                     // 찍은 것을 잃지 않게 클립보드에라도 올린다
                     ClipboardWriter.write(img, pointScale: scale, to: pb)
                     if toast {
-                        CopyToast.show(title: "저장하지 못해 클립보드에 복사했습니다", detail: "시스템 설정 → 파일 및 폴더에서 바탕화면 접근을 확인해 주세요",
+                        CopyToast.show(title: "저장하지 못해 클립보드에 복사했습니다", detail: why,
                                        on: screen, duration: 4, symbol: "exclamationmark.triangle")
                     }
                     done?(nil)
@@ -241,6 +321,10 @@ final class OverlayController {
 
     func close() {
         pendingCopy = nil
+        // 저장 창이 떠 있는 채로 다른 기능이 캡처 화면을 닫으면 그 창도 함께 닫는다
+        asking = false
+        savePanel?.cancel(nil)
+        savePanel = nil
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
         views.removeAll()
@@ -494,6 +578,7 @@ final class OverlayView: NSView {
         case .rotate: rotate()
         case .crop: crop == nil ? beginCrop() : applyCrop()
         case .discard: controller?.close()
+        case .saveAs: controller?.saveAs(from: self)
         case .done: controller?.save(from: self)
         }
     }
@@ -1003,7 +1088,8 @@ final class OverlayView: NSView {
                     NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6).fill()
                 }
                 Annotations.symbol(symbol, size: 14, weight: .semibold, color: .white, center: CGPoint(x: r.midX, y: r.midY + 1))
-                if a != .discard { drawKey(a.keyLabel, in: r) }
+                if a == .saveAs { Annotations.symbol("arrow.down", size: 7, weight: .heavy, color: .white, center: CGPoint(x: r.midX, y: r.midY)) }
+                if a != .discard, a != .saveAs { drawKey(a.keyLabel, in: r) }
             } else {
                 NSColor(srgbRed: 0.07, green: 0.53, blue: 0.36, alpha: 1).setFill()
                 NSBezierPath(roundedRect: r, xRadius: r.height / 2, yRadius: r.height / 2).fill()
@@ -1533,7 +1619,7 @@ final class OverlayView: NSView {
             return
         }
         if cmd {
-            if event.keyCode == UInt16(kVK_ANSI_S) { saveByKey() }
+            if event.keyCode == UInt16(kVK_ANSI_S) { saveByKey(event) }
             return
         }
         if phase == .annotating, event.keyCode == UInt16(kVK_ANSI_L) { perform(.rotate); return }
@@ -1574,7 +1660,7 @@ final class OverlayView: NSView {
     /// 글자 입력 중에는 ⌘Z·⌘V 등을 입력 칸이 쓰도록 넘긴다.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.type == .keyDown, event.modifierFlags.contains(.command), event.keyCode == UInt16(kVK_ANSI_S) {
-            saveByKey()   // 글자를 쓰던 중이면 쓴 것까지 넣어 저장한다
+            saveByKey(event)   // 글자를 쓰던 중이면 쓴 것까지 넣어 저장한다
             return true
         }
         if textBox != nil { return super.performKeyEquivalent(with: event) }
@@ -1585,7 +1671,8 @@ final class OverlayView: NSView {
         return super.performKeyEquivalent(with: event)
     }
 
-    private func saveByKey() { if phase == .annotating { perform(.done) } }
+    /// ⌘S 는 완료, ⇧⌘S 는 다른 폴더에 저장
+    private func saveByKey(_ e: NSEvent) { if phase == .annotating { perform(e.modifierFlags.contains(.shift) ? .saveAs : .done) } }
 
     override func keyUp(with event: NSEvent) {
         if event.keyCode == 49 { spaceHeld = false }
