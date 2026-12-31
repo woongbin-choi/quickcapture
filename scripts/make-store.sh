@@ -36,7 +36,7 @@ trap 'rm -rf "$WORK"' EXIT
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/ko.lproj"
 cp "$BIN" "$APP/Contents/MacOS/QuickCapture"
-"$BIN" --app-icon "$WORK/AppIcon.iconset"
+"$BIN" --app-icon "$WORK/AppIcon.iconset" assets/logo.png
 iconutil -c icns "$WORK/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
 
 # 스토어에 QuickCapture 라는 다른 앱이 있어, 어느 언어에서나 퀵캡처로 보이게 한다

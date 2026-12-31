@@ -13,10 +13,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/QuickCapture"
 
-# 앱 아이콘은 메뉴바와 같은 그림(Logo.swift)으로 그때그때 만든다
+# 앱 아이콘은 assets/logo.png 로 크기별로 만든다(Logo.swift)
 ICONS=$(mktemp -d)
 trap 'rm -rf "$ICONS"' EXIT
-"$BIN" --app-icon "$ICONS/AppIcon.iconset"
+"$BIN" --app-icon "$ICONS/AppIcon.iconset" assets/logo.png
 iconutil -c icns "$ICONS/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
 
 # 번들 ID 는 예전 그대로 둔다. 바꾸면 쓰던 사람의 화면 기록 권한과 설정이 끊긴다
